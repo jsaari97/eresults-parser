@@ -11,12 +11,7 @@ export const detectEncoding = (input: Uint8Array): string => {
 };
 
 export const convertToUtf = (data: Uint8Array, encoding: string): string =>
-  // iconv-lite types are broken
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  decode(iconv.decode(data as any, encoding))
-    .replace(/Ĺ/g, 'Å')
-    .replace(/ĺ/g, 'å')
-    .replace(/<br>/g, '\n');
+  decode(iconv.decode(data, encoding)).replace(/Ĺ/g, 'Å').replace(/ĺ/g, 'å').replace(/<br>/g, '\n');
 
 export const fetchFile = async (url: string): Promise<Uint8Array | null> => {
   const res = await fetch(url);

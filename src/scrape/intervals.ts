@@ -39,7 +39,7 @@ export const cleanTags = (data: string): string[][] => {
 
         return [...acc, col];
       }, [])
-      .map((x) => x.trim())
+      .map((x) => x.trim()),
   );
 };
 
@@ -47,7 +47,7 @@ export const getEndTime = (col: string): string | null => (col.match(/\d/g) ? co
 
 export const constructTimePoint = (
   intervals: (TimePoint | null)[],
-  col: string
+  col: string,
 ): (TimePoint | null)[] => {
   const split = col.split('-');
   if (!split[0]) {
@@ -132,7 +132,7 @@ export const parseIntervals = (data: RawScrapeData): IntervalsResults => {
 
   const results = mergeObj(
     data.pre.map(parsePre),
-    routes.map((route) => ({ route }))
+    routes.map((route) => ({ route })),
   );
 
   return {

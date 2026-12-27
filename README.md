@@ -113,6 +113,12 @@ Clone the repository and install the package dependencies using the following co
 $ npm install
 ```
 
+### Code checks
+
+Run `npm run lint` to check the code with Oxlint.
+Run `npm run format:check` to check the format with Oxfmt.
+Use `npm run format` to apply the formatting changes.
+
 ### Unit Tests
 
 Vitest runs the tests in the Cloudflare Workers runtime.

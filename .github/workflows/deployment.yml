@@ -16,6 +16,8 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
       - run: npm test -- --coverage
       - uses: codecov/codecov-action@v7
         with:

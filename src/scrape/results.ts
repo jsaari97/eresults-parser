@@ -50,7 +50,7 @@ export const constructStatistics = (row: string[]): Statistics =>
           [labels[i]]: count ? parseInt(count[0], 10) : 0,
         };
       },
-      { started: 0, exited: 0, disqualified: 0 }
+      { started: 0, exited: 0, disqualified: 0 },
     );
 
 export const cleanTags = (data: string): string[][] =>
@@ -63,7 +63,7 @@ export const cleanTags = (data: string): string[][] =>
         .trim()
         .split(/(\d+\.\s|,)/)
         .map((col) => col.trim())
-        .filter((col) => col && col !== ',')
+        .filter((col) => col && col !== ','),
     )
     .filter((row) => row.length);
 
@@ -89,7 +89,7 @@ export const parseResults = (data: RawScrapeData): Results => {
 
   const results = mergeObj(
     data.pre.map(parsePre),
-    routes.map((route) => ({ route }))
+    routes.map((route) => ({ route })),
   );
 
   return {
