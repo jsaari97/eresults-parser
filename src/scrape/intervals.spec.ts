@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 // tslint:disable:no-duplicate-string
 import { cleanTags, constructPoints, getPositionAndName } from './intervals';
 

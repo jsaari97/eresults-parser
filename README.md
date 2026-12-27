@@ -115,7 +115,7 @@ $ npm install
 
 ### Unit Tests
 
-Unit tests are written with Jest testing library.
+Vitest runs the tests in the Cloudflare Workers runtime.
 
 To run tests locally, run the following command:
 

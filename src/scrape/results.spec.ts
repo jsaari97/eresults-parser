@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 // tslint:disable:no-identical-functions
 import {
   resolvePositionAndName,

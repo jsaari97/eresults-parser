@@ -16,7 +16,7 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - run: node_modules/.bin/jest --ci --runInBand --coverage
+      - run: npm test -- --coverage
       - uses: codecov/codecov-action@v6
         with:
           token: ${{ secrets.CODECOV_TOKEN }}

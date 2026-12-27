@@ -1,11 +1,9 @@
+import { describe, expect, it } from 'vitest';
 // tslint:disable:no-identical-functions
 import { convertToUtf, decideDocType, mergeObj, fetchFile, constructRoute, scrape } from './utils';
-import * as fs from 'fs';
-import * as path from 'path';
-import { RawScrapeData } from './types';
-
-const loadMockData = (type: 'intervals' | 'results'): RawScrapeData =>
-  JSON.parse(fs.readFileSync(path.resolve(__dirname, `__mocks__/${type}.json`), 'utf8'));
+import intervals from './__mocks__/intervals.json';
+import results from './__mocks__/results.json';
+import { vi } from 'vitest';
 
 describe('convertToUtf', () => {
   it('should convert to uft-8', () => {
@@ -15,12 +13,12 @@ describe('convertToUtf', () => {
 
 describe('decideDocType()', () => {
   it('should find interval type', () => {
-    const mockData = loadMockData('intervals');
+    const mockData = intervals;
     expect(decideDocType(mockData)).toBe('intervals');
   });
 
   it('should find results type', () => {
-    const mockData = loadMockData('results');
+    const mockData = results;
     expect(decideDocType(mockData)).toBe('results');
   });
 });
@@ -32,13 +30,16 @@ describe('mergeObj()', () => {
 });
 
 describe('fetchFile()', () => {
-  it('should fetch http', async () => {
-    const res = await fetchFile('http://google.com/');
-    expect(typeof res).toBeTruthy();
-  });
-  it('should fetch https', async () => {
-    const res = await fetchFile('https://google.com/');
-    expect(typeof res).toBeTruthy();
+  it.each(['http', 'https'])('should fetch %s', async (protocol) => {
+    const url = `${protocol}://example.test/`;
+    const fetchMock = vi.fn(async () => new Response('ABC'));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      expect(await fetchFile(url)).toEqual(new Uint8Array([65, 66, 67]));
+      expect(fetchMock).toHaveBeenCalledWith(url);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

@@ -3,7 +3,7 @@ import prettier from 'eslint-config-prettier';
 
 export default [
   {
-    ignores: ['jest.config.js', 'dist/**'],
+    ignores: ['dist/**'],
   },
   ...tseslint.configs['flat/recommended'],
   prettier,
