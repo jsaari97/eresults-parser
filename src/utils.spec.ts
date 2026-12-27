@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-// tslint:disable:no-identical-functions
 import { convertToUtf, decideDocType, mergeObj, fetchFile, constructRoute, scrape } from './utils';
 import intervals from './__mocks__/intervals.json';
 import results from './__mocks__/results.json';
