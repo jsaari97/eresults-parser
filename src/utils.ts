@@ -3,7 +3,6 @@
 import * as iconv from 'iconv-lite';
 import { decode } from 'html-entities';
 import chardet from 'chardet';
-import * as cheerio from 'cheerio';
 import { RawScrapeData, Route } from './types';
 
 export const detectEncoding = (input: Uint8Array): string => {
@@ -33,33 +32,38 @@ export const decideDocType = ({ pre }: RawScrapeData): 'results' | 'intervals' =
   return ratio.filter((r) => r > 0.1).length > ratio.length / 2 ? 'intervals' : 'results';
 };
 
-const createQueryAll =
-  ($: cheerio.CheerioAPI) =>
-  (selector: string): string[] =>
-    $(selector)
-      .map((_, el) => $(el).text())
-      .toArray()
-      .filter(Boolean);
+const collectText = (values: string[]): HTMLRewriterElementContentHandlers => {
+  let index: number;
+  return {
+    element() {
+      index = values.push('') - 1;
+    },
+    text(chunk) {
+      values[index] += chunk.text;
+    },
+  };
+};
 
-export const scrape = (data: string): Promise<RawScrapeData | null> =>
-  new Promise(async (resolve, reject) => {
-    try {
-      const $ = cheerio.load(data);
-      const queryAll = createQueryAll($);
+export const scrape = async (data: string): Promise<RawScrapeData> => {
+  const titles: string[] = [];
+  const routes: string[] = [];
+  const pre: string[] = [];
+  const rewriter = new HTMLRewriter()
+    .on('h2', collectText(titles))
+    .on('h3', collectText(routes))
+    .on('h3 a', collectText(routes))
+    .on('pre', collectText(pre));
 
-      const title = $('h2').text() || '';
-      const routes = queryAll('h3, h3 a');
-      const pre = queryAll('pre');
+  // Consume the transformed stream so all text handlers run.
+  await rewriter.transform(new Response(data)).arrayBuffer();
 
-      return resolve({
-        title,
-        routes,
-        pre,
-      });
-    } catch {
-      return reject(null);
-    }
-  });
+  return {
+    title: decode(titles.join('')),
+    routes: routes.filter(Boolean).map((text) => decode(text)),
+    // HTML parsers discard the first newline immediately after <pre>.
+    pre: pre.map((text) => decode(text.replace(/\r\n?/g, '\n')).replace(/^\n/, '')).filter(Boolean),
+  };
+};
 
 export const constructRoute = (route: string): Route => {
   const [name, length = null] = route

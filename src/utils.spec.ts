@@ -143,3 +143,12 @@ describe('scrape()', () => {
     expect(result).toMatchSnapshot();
   });
 });
+
+it('preserves linked route headings, entities and preformatted text', async () => {
+  const html = '<h2>A &amp; B</h2><h3>Route <a>A</a></h3><pre>\r\n  1 <b>Å</b>\r\n</pre>';
+  expect(await scrape(html)).toEqual({
+    title: 'A & B',
+    routes: ['Route A', 'A'],
+    pre: ['  1 Å\n'],
+  });
+});

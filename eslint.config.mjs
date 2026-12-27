@@ -3,7 +3,7 @@ import prettier from 'eslint-config-prettier';
 
 export default [
   {
-    ignores: ['dist/**'],
+    ignores: ['coverage/**', 'dist/**'],
   },
   ...tseslint.configs['flat/recommended'],
   prettier,

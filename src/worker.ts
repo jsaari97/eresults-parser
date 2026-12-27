@@ -47,10 +47,6 @@ const handler: ExportedHandler = {
 
       const scrapeData = await scrape(decoded);
 
-      if (!scrapeData) {
-        return reject('Could not extract data from given HTML file');
-      }
-
       const documentType = decideDocType(scrapeData);
 
       const body =
