@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { cleanTags, constructPoints, getPositionAndName } from './intervals';
+import {
+  cleanTags,
+  constructIntervalParticipants,
+  constructPoints,
+  getPositionAndName,
+} from './intervals';
 
 describe('cleanTags()', () => {
   it('should parse input', () => {
@@ -50,6 +55,22 @@ describe('cleanTags()', () => {
       ['', '', ''],
       ['2. Sssssss Sssss', '6-07:04', '2-14:48', '2-20:35', '42:50'],
       ['6-07:04', '2-07:44', '2-05:47'],
+    ]);
+  });
+});
+
+describe('constructIntervalParticipants()', () => {
+  it('keeps the position null for unranked participants', () => {
+    const participants = constructIntervalParticipants([
+      ['John Doe', '1-06:01', '39:20'],
+      ['1-06:01'],
+      ['2. Jane Doe', '2-07:04', '42:50'],
+      ['2-07:04'],
+    ]);
+
+    expect(participants).toMatchObject([
+      { name: 'John Doe', position: null },
+      { name: 'Jane Doe', position: 2 },
     ]);
   });
 });
