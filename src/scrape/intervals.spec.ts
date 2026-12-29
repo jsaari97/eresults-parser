@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { cleanTags, constructPoints, getPositionAndName } from './intervals';
+import {
+  cleanTags,
+  constructIntervalParticipants,
+  constructPoints,
+  getPositionAndName,
+} from './intervals';
 
 describe('cleanTags()', () => {
   it('should parse input', () => {
@@ -84,5 +89,18 @@ describe('getPositionAndName()', () => {
 
   it('should trim extra whitespace', () => {
     expect(getPositionAndName('1. John  Doe')).toEqual({ position: 1, name: 'John Doe' });
+  });
+});
+
+describe('constructIntervalParticipants()', () => {
+  it('preserves numeric and missing positions', () => {
+    const participants = constructIntervalParticipants([
+      ['1. Aino', '1-05:30', '05:30'],
+      ['1-05:30'],
+      ['Mika', '', 'DNF'],
+      [''],
+    ]);
+
+    expect(participants.map(({ position }) => position)).toEqual([1, null]);
   });
 });

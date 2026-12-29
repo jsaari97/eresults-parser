@@ -90,7 +90,7 @@ export const constructIntervalParticipants = (rows: string[][]): IntervalPartici
         {
           increments,
           name,
-          position: Number(position),
+          position,
           splits,
           time,
         },
