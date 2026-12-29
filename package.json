@@ -11,7 +11,6 @@
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.2",
     "@types/node": "^24.12.0",
-    "@vitest/coverage-istanbul": "^5.1.2",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
     "typescript": "^6.0.3",

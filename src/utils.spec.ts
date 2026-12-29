@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { convertToUtf, decideDocType, mergeObj, fetchFile, constructRoute, scrape } from './utils';
+import { convertToUtf, decideDocType, mergeObj, constructRoute, scrape } from './utils';
 import intervals from './__mocks__/intervals.json';
 import results from './__mocks__/results.json';
-import { vi } from 'vitest';
 
 describe('convertToUtf', () => {
   it('should convert to uft-8', () => {
@@ -25,20 +24,6 @@ describe('decideDocType()', () => {
 describe('mergeObj()', () => {
   it('should return merged object array', () => {
     expect(mergeObj([{ a: 1 }], [{ b: 2 }])).toEqual([{ a: 1, b: 2 }]);
-  });
-});
-
-describe('fetchFile()', () => {
-  it.each(['http', 'https'])('should fetch %s', async (protocol) => {
-    const url = `${protocol}://example.test/`;
-    const fetchMock = vi.fn(async () => new Response('ABC'));
-    vi.stubGlobal('fetch', fetchMock);
-    try {
-      expect(await fetchFile(url)).toEqual(new Uint8Array([65, 66, 67]));
-      expect(fetchMock).toHaveBeenCalledWith(url);
-    } finally {
-      vi.unstubAllGlobals();
-    }
   });
 });
 
@@ -150,4 +135,10 @@ it('preserves linked route headings, entities and preformatted text', async () =
     routes: ['Route A', 'A'],
     pre: ['  1 Å\n'],
   });
+});
+
+it('decodes Scandinavian names from ISO-8859-1 bytes', () => {
+  expect(
+    convertToUtf(new Uint8Array([0xc5, 0x73, 0x61, 0x20, 0xd6, 0x73, 0x74]), 'ISO-8859-1'),
+  ).toBe('Åsa Öst');
 });

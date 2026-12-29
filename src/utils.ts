@@ -13,11 +13,40 @@ export const detectEncoding = (input: Uint8Array): string => {
 export const convertToUtf = (data: Uint8Array, encoding: string): string =>
   decode(iconv.decode(data, encoding)).replace(/Ĺ/g, 'Å').replace(/ĺ/g, 'å').replace(/<br>/g, '\n');
 
-export const fetchFile = async (url: string): Promise<Uint8Array | null> => {
-  const res = await fetch(url);
-  const arrayBuffer = await res.arrayBuffer();
+const maxBytes = 5 * 1024 * 1024;
 
-  return new Uint8Array(arrayBuffer);
+export const fetchFile = async (url: URL): Promise<Uint8Array> => {
+  const res = await fetch(url.href, { redirect: 'manual', signal: AbortSignal.timeout(10000) });
+  const type = res.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+  if (
+    !res.ok ||
+    !res.body ||
+    type !== 'text/html' ||
+    Number(res.headers.get('content-length')) > maxBytes
+  ) {
+    await res.body?.cancel();
+    throw new Error('Invalid upstream response');
+  }
+
+  const reader = res.body.getReader();
+  let bytes = new Uint8Array(16384);
+  let length = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) return bytes.subarray(0, length);
+    const next = length + value.length;
+    if (next > maxBytes) {
+      await reader.cancel();
+      throw new Error('File too large');
+    }
+    if (next > bytes.length) {
+      const larger = new Uint8Array(Math.min(maxBytes, Math.max(next, bytes.length * 2)));
+      larger.set(bytes);
+      bytes = larger;
+    }
+    bytes.set(value, length);
+    length = next;
+  }
 };
 
 export const decideDocType = ({ pre }: RawScrapeData): 'results' | 'intervals' => {

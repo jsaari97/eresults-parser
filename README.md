@@ -2,7 +2,6 @@
 
 Unofficial HTML to JSON parser for eResults. Tested with eResults Lite 3 and 4.
 
-![codecov](https://img.shields.io/codecov/c/github/jsaari97/eresults-parser)
 ![circleci](https://img.shields.io/circleci/build/github/jsaari97/eresults-parser/master)
 
 ## Features
@@ -25,9 +24,13 @@ GET /?url=https://domain.test/index.html
 
 ### Responses
 
-The parser calculates automatically whether the document is invalid, a result- or sprint-document.
+Use an HTTP or HTTPS URL with a domain name and the default port. Encode the URL as one query parameter. The maximum length after decoding is 2048 characters. The Worker rejects IP addresses, single-label names, common local suffixes, credentials, and redirects.
 
-If an error occurs, the service responds with `500` and an error message, otherwise `200` with a JSON payload.
+The source must return HTML (`text/html`) within 10 seconds. The maximum file size is 5 MiB. GET and HEAD share a cache entry for one hour. The public API permits all browser origins. The rate limit is 60 requests per minute per client IP address at each Cloudflare location.
+
+Domain checks do not check DNS answers. Keep network restrictions on access to private addresses if you run this service outside Cloudflare.
+
+GET returns JSON. HEAD returns headers only. A successful response has status `200`. Errors include `400` (invalid URL), `403` (blocked URL), `405` (unsupported method), `429` (rate limit), and `502` (download or document error).
 
 #### Result document response:
 

@@ -2,3 +2,8 @@ name = "eresults-parser"
 main = "src/worker.ts"
 compatibility_date = "2026-03-06"
 compatibility_flags = ["nodejs_compat"]
+
+[[ratelimits]]
+name = "REQUEST_LIMIT"
+namespace_id = "742901"
+simple = { limit = 60, period = 60 }

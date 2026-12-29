@@ -10,57 +10,77 @@ declare global {
   }
 }
 
-const handler: ExportedHandler = {
+function isDomain(host: string): boolean {
+  const labels = host.split('.');
+  const suffix = labels.at(-1) ?? '';
+  return (
+    host.length <= 253 &&
+    labels.length >= 2 &&
+    /^[a-z]/i.test(suffix) &&
+    !['localhost', 'local', 'internal', 'lan', 'arpa'].includes(suffix) &&
+    labels.every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))
+  );
+}
+
+const handler: ExportedHandler<Env> = {
   async fetch(request, env, ctx): Promise<Response> {
-    const headers = new Headers();
-    headers.set('Access-Control-Allow-Origin', '*');
-    headers.set('Access-Control-Allow-Methods', 'GET');
-    headers.set('Content-Type', 'application/json');
+    const headers = new Headers({
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, HEAD',
+      'Content-Type': 'application/json',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    const head = request.method === 'HEAD';
+    const reject = (status: number, error: string) =>
+      new Response(head ? null : JSON.stringify({ error }), { headers, status });
 
-    const reject = (message: string) => {
-      return new Response(JSON.stringify({ error: message }), { headers, status: 500 });
-    };
-
+    if (!head && request.method !== 'GET') {
+      headers.set('Allow', 'GET, HEAD');
+      return reject(405, 'Method not allowed');
+    }
     const url = new URL(request.url);
-
-    const queryUrl = url.searchParams.get('url');
-
-    if (!queryUrl) {
-      return reject(`'url' query parameter is required`);
+    const input = url.searchParams.get('url');
+    if (!input || input.length > 2048) return reject(400, 'Invalid or missing URL');
+    let target: URL;
+    try {
+      target = new URL(input);
+    } catch {
+      return reject(400, 'Invalid URL');
+    }
+    if (
+      (target.protocol !== 'https:' && target.protocol !== 'http:') ||
+      target.username ||
+      target.password ||
+      target.port ||
+      !isDomain(target.hostname)
+    ) {
+      return reject(403, 'URL not allowed');
     }
 
-    const cacheKey = new Request(url.toString(), request);
+    const key = request.headers.get('CF-Connecting-IP') || 'unknown';
+    if (!(await env.REQUEST_LIMIT.limit({ key })).success) return reject(429, 'Too many requests');
+
+    target.hash = '';
+    const cacheKey = new URL('/v2/results', url.origin);
+    cacheKey.searchParams.set('url', target.href);
     const cache = caches.default;
-
-    let response = await cache.match(cacheKey);
-
+    let response = await cache.match(cacheKey.href);
     if (!response) {
-      const data = await fetchFile(queryUrl);
-
-      if (!data) {
-        return reject('Could not fetch HTML file from given url');
+      try {
+        const data = await fetchFile(target);
+        const scraped = await scrape(convertToUtf(data, detectEncoding(data)));
+        if (!scraped.pre.length || !scraped.routes.length)
+          return reject(502, 'Invalid results document');
+        const body =
+          decideDocType(scraped) === 'intervals' ? parseIntervals(scraped) : parseResults(scraped);
+        response = new Response(JSON.stringify(body), { headers });
+      } catch {
+        return reject(502, 'Could not load results');
       }
-
-      const encoding = detectEncoding(data);
-
-      const decoded = convertToUtf(data, encoding);
-
-      const scrapeData = await scrape(decoded);
-
-      const documentType = decideDocType(scrapeData);
-
-      const body =
-        documentType === 'intervals' ? parseIntervals(scrapeData) : parseResults(scrapeData);
-
-      response = new Response(JSON.stringify(body), { headers, status: 200 });
-
-      // Cache for 1 hour
-      response.headers.append('Cache-Control', `s-maxage=${60 * 60}`);
-
-      ctx.waitUntil(cache.put(cacheKey, response.clone()));
+      response.headers.set('Cache-Control', 's-maxage=3600');
+      ctx.waitUntil(cache.put(cacheKey.href, response.clone()));
     }
-
-    return response;
+    return head ? new Response(null, { headers: response.headers }) : response;
   },
 };
 
