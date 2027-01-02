@@ -2,17 +2,14 @@ import { RawScrapeData, Participant, Statistics, Results } from '../types';
 import { constructRoute, mergeObj } from '../utils';
 
 export const resolvePositionAndName = (col: string): [string, string] | [string] => {
-  const match = col.match(/\d+/g);
-  if (match) {
-    return [match[0]];
+  const field = col.trim();
+  const rank = field.match(/^(\d+)\.?$/);
+  if (rank) {
+    return [rank[1]];
   }
 
-  const parsed = col.replace(/^([A-Z]{3}|-|\s+)+\s/, '').trim();
-  const firstSpace = parsed.indexOf(' ');
-  const first = parsed.slice(0, firstSpace);
-  const rest = parsed.slice(firstSpace + 1);
-
-  return ['null', `${first} ${rest}`.replace(/(\s+)/g, ' ').trim()];
+  const name = field.replace(/^(?:[A-Z]{3}|-)\s+/, '').replace(/\s+/g, ' ');
+  return ['null', name];
 };
 
 export const constructParticipant = (row: string[]): Participant => {
@@ -58,10 +55,10 @@ export const cleanTags = (data: string): string[][] =>
     .split('\n')
     .map((row) =>
       row
+        .trim()
         .replace(/\s\s+/g, ',')
         .replace('\r', '')
-        .trim()
-        .split(/(\d+\.\s|,)/)
+        .split(/(^\d+\.\s|,)/)
         .map((col) => col.trim())
         .filter((col) => col && col !== ','),
     )
