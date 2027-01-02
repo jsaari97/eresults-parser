@@ -4,6 +4,7 @@ import {
   constructParticipant,
   constructStatistics,
   cleanTags,
+  parseResults,
 } from './results';
 
 describe('cleanTags()', () => {
@@ -47,6 +48,33 @@ describe('resolvePositionAndName()', () => {
   it('should remove extra whitespace', () => {
     const input = '- aaa  aaaa';
     expect(resolvePositionAndName(input)).toEqual(['null', 'aaa aaaa']);
+  });
+});
+
+describe('parseResults()', () => {
+  it.each(['Alex', 'Team 42', 'Runner2', 'Team 42. West', 'ABC 42'])(
+    'keeps the full unranked name %s and the following columns',
+    (name) => {
+      const { results } = parseResults({
+        title: 'Race',
+        routes: ['A 5 km'],
+        pre: ['(started: 1)\n   - ' + name + '     Club     DNF'],
+      });
+      expect(results[0].participants).toEqual([
+        { position: null, name, association: 'Club', time: null, diff: null },
+      ]);
+    },
+  );
+
+  it('only splits a dotted rank at the start of a row', () => {
+    const { results } = parseResults({
+      title: 'Race',
+      routes: ['A 5 km'],
+      pre: ['(started: 1)\r\n   12. Team 42. West     Club     35:00     +01:42\r\n'],
+    });
+    expect(results[0].participants).toEqual([
+      { position: 12, name: 'Team 42. West', association: 'Club', time: '35:00', diff: '+01:42' },
+    ]);
   });
 });
 
